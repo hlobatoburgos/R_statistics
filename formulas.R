@@ -978,14 +978,14 @@ my_discrete_summary <- function(x, probs) {
   )
 }
 
-# 2. Extract PMF (jump sizes) and E(X) from a Discrete Step-Function CDF (Ex. 2)
+# 2. Extract PMF (jump sizes) and E(X) from a Discrete Step-Function CDF 
 # x_jumps: points where F(x) jumps; cdf_vals: value of F(x) AT each jump point
 my_discrete_from_cdf <- function(x_jumps, cdf_vals) {
   probs <- c(cdf_vals[1], diff(cdf_vals))
   my_discrete_summary(x_jumps, probs)
 }
 
-# 3. Discrete Interval Probabilities handling open vs. closed endpoints (Ex. 2)
+# 3. Discrete Interval Probabilities handling open vs. closed endpoints 
 # lower_inc / upper_inc: TRUE for '[' or ']', FALSE for '(' or ')'
 my_discrete_interval_prob <- function(x_jumps, probs, a, b, 
                                       lower_inc = TRUE, upper_inc = TRUE) {
@@ -1006,7 +1006,7 @@ plot_pdf <- function(f, lower, upper, main = "Density Function f(x)") {
   abline(h = 0, v = 0, lty = 2, col = "gray")
 }
 
-# 2. CDF builder (Updated with subdivisions = 1000 for piecewise PDFs like Ex. 5)
+# 2. CDF builder 
 create_continuous_cdf <- function(f, lower, upper) {
   function(x) {
     sapply(x, function(val) {
@@ -1017,7 +1017,7 @@ create_continuous_cdf <- function(f, lower, upper) {
   }
 }
 
-# 2b. CDF plotter for sketching F(x) (Ex. 3a & 6b)
+# 2b. CDF plotter for sketching F(x) 
 plot_cdf <- function(f, lower, upper, main = "Distribution Function F(x)") {
   cdf_fn <- create_continuous_cdf(f, lower, upper)
   curve(cdf_fn(x), from = lower - 0.5, to = upper + 0.5,
@@ -1078,12 +1078,12 @@ my_continuous_cond_prob <- function(f, lower, upper, a, b) {
   cdf(min(a, b)) / cdf(b)
 }
 
-# 10. Mode Finder on [lower, upper] (Ex. 6d)
+# 10. Mode Finder on [lower, upper] 
 my_continuous_mode <- function(f, lower, upper) {
   optimize(f, interval = c(lower, upper), maximum = TRUE)$maximum
 }
 
-# 11. Solve for unknown limit 'c' given P(a <= X <= c) = target_prob (Ex. 5b)
+# 11. Solve for unknown limit 'c' given P(a <= X <= c) = target_prob 
 my_solve_upper_limit <- function(f, lower, upper, a, target_prob) {
   cdf <- create_continuous_cdf(f, lower, upper)
   obj <- function(c_val) (cdf(c_val) - cdf(a)) - target_prob
@@ -1095,7 +1095,7 @@ my_solve_single_constant <- function(g, lower, upper) {
   1 / integrate(g, lower = lower, upper = upper, subdivisions = 1000)$value
 }
 
-# 13. Solve for two constants (k1, k2): f(x) = k1*g1(x) + k2*g2(x) (Ex. 4)
+# 13. Solve for two constants (k1, k2): f(x) = k1*g1(x) + k2*g2(x) 
 # Solves: Integral(f) = 1  AND  P(A) / P(B) = cond_prob
 my_solve_pdf_constants <- function(g1, g2, lower, upper, 
                                    event_num_bounds, event_den_bounds, cond_prob) {
@@ -1120,7 +1120,7 @@ my_solve_pdf_constants <- function(g1, g2, lower, upper,
 # PART C: NAMED DISTRIBUTIONS (Binomial, Poisson, Normal)
 # ------------------------------------------------------------------------------
 
-# 14. Binomial Distribution Helper (Ex. 1 & standard discrete problems)
+# 14. Binomial Distribution Helper 
 # type: "exact" P(X = k), "at_most" P(X <= k), "at_least" P(X >= k)
 my_binomial_prob <- function(k, n, p, type = "exact") {
   if (type == "exact") dbinom(k, size = n, prob = p)
@@ -1128,7 +1128,7 @@ my_binomial_prob <- function(k, n, p, type = "exact") {
   else if (type == "at_least") pbinom(k - 1, size = n, prob = p, lower.tail = FALSE)
 }
 
-# 15. Poisson Distribution Helper (Ex. 7)
+# 15. Poisson Distribution Helper
 # type: "exact" P(X = k), "at_most" P(X <= k), "at_least" P(X >= k)
 my_poisson_prob <- function(k, lambda, type = "exact") {
   if (type == "exact") dpois(k, lambda)
@@ -1136,7 +1136,7 @@ my_poisson_prob <- function(k, lambda, type = "exact") {
   else if (type == "at_least") ppois(k - 1, lambda, lower.tail = FALSE)
 }
 
-# 16. Normal Distribution Helper: Cutoffs, Intervals & Conditional Prob (Ex. 8)
+# 16. Normal Distribution Helper: Cutoffs, Intervals & Conditional Prob
 my_normal_analysis <- function(mu, sigma) {
   list(
     # Cutoffs removing bottom_p and top_p (Ex. 8a)
@@ -1148,7 +1148,7 @@ my_normal_analysis <- function(mu, sigma) {
     prob_between = function(a, b) {
       pnorm(b, mean = mu, sd = sigma) - pnorm(a, mean = mu, sd = sigma)
     },
-    # Conditional probability P(X > x | a <= X <= b) (Ex. 8b)
+    # Conditional probability P(X > x | a <= X <= b)
     cond_prob_gt_in_interval = function(x, a, b) {
       num <- pnorm(b, mean = mu, sd = sigma) - pnorm(x, mean = mu, sd = sigma)
       den <- pnorm(b, mean = mu, sd = sigma) - pnorm(a, mean = mu, sd = sigma)
@@ -1160,15 +1160,15 @@ my_normal_analysis <- function(mu, sigma) {
 # ADDITIONS
 # ------------------------------------------------------------------------------
 
-# 17. Discrete Uniform Distribution U(a, b) (Slides 14-15)
+# 17. Discrete Uniform Distribution U(a, b)
 my_discrete_uniform <- function(values) {
   k <- length(values)
   probs <- rep(1 / k, k)
   my_discrete_summary(x = values, probs = probs)
 }
 
-# 18. Geometric Distribution (Trial k >= 1 of first success, Slides 21-22)
-# Matches textbook definition: P(X = k) = (1 - p)^(k - 1) * p
+# 18. Geometric Distribution (Trial k >= 1 of first success)
+# P(X = k) = (1 - p)^(k - 1) * p
 my_geometric_prob <- function(k, p, type = "exact") {
   q <- 1 - p
   res <- if (type == "exact") {
@@ -1187,7 +1187,7 @@ my_geometric_prob <- function(k, p, type = "exact") {
   )
 }
 
-# 19. Binomial with Automatic Poisson / Normal Approximation (Slides 26-27)
+# 19. Binomial with Automatic Poisson / Normal Approximation
 my_binomial_approx <- function(k, n, p, type = "exact") {
   q <- 1 - p
   
@@ -1215,7 +1215,7 @@ my_binomial_approx <- function(k, n, p, type = "exact") {
   list(method_used = method, probability = prob)
 }
 
-# 20. Hypergeometric / Combinatorial Probability (Lottery Ex., Slides 28-31)
+# 20. Hypergeometric / Combinatorial Probability (Lottery Ex)
 # N: total pool (e.g., 49), M: winning numbers drawn (e.g., 6), n: numbers picked (6), k: matches
 my_hypergeom_prob <- function(k, N, M, n) {
   dhyper(x = k, m = M, n = N - M, k = n)
