@@ -1036,8 +1036,14 @@ my_continuous_expected_value <- function(f, lower, upper) {
   g <- function(x) x * f(x)
   integrate(g, lower = lower, upper = upper, subdivisions = 1000)$value
 }
-
-# 4. Variance and Standard Deviation
+# 4.Recover Density f(x) from a continuous CDF expression F(x)
+cdf_to_pdf <- function(F_expr, lower, upper) {
+  d_expr <- D(F_expr, "x")
+  function(x) {
+    ifelse(x >= lower & x <= upper, eval(d_expr, envir = list(x = x)), 0)
+  }
+}
+# 5. Variance and Standard Deviation
 my_continuous_variance <- function(f, lower, upper) {
   e_x <- my_continuous_expected_value(f, lower, upper)
   g_sq <- function(x) (x^2) * f(x)
@@ -1048,27 +1054,27 @@ my_continuous_variance <- function(f, lower, upper) {
   list(variance = var_x, sd = sd_x)
 }
 
-# 5. Quantile Finder (Median & Quartiles)
+# 6. Quantile Finder (Median & Quartiles)
 my_continuous_quantile <- function(f, lower, upper, p) {
   cdf <- create_continuous_cdf(f, lower, upper)
   obj <- function(x) cdf(x) - p
   uniroot(obj, interval = c(lower, upper))$root
 }
 
-# 6. Interquartile Range
+# 7. Interquartile Range
 my_continuous_iqr <- function(f, lower, upper) {
   q1 <- my_continuous_quantile(f, lower, upper, 0.25)
   q3 <- my_continuous_quantile(f, lower, upper, 0.75)
   list(Q1 = q1, Q3 = q3, IQR = q3 - q1)
 }
 
-# 7. Probability in interval P(a <= X <= b)
+# 8. Probability in interval P(a <= X <= b)
 my_continuous_prob_interval <- function(f, lower, upper, a, b) {
   cdf <- create_continuous_cdf(f, lower, upper)
   cdf(b) - cdf(a)
 }
 
-# 8. Tail probability P(X <= x) or P(X >= x)
+# 9. Tail probability P(X <= x) or P(X >= x)
 my_continuous_prob_tail <- function(f, lower, upper, val, lower_tail = TRUE) {
   cdf <- create_continuous_cdf(f, lower, upper)
   if (lower_tail) {
@@ -1078,30 +1084,30 @@ my_continuous_prob_tail <- function(f, lower, upper, val, lower_tail = TRUE) {
   }
 }
 
-# 9. Conditional probability P(X <= a | X <= b)
+# 10. Conditional probability P(X <= a | X <= b)
 my_continuous_cond_prob <- function(f, lower, upper, a, b) {
   cdf <- create_continuous_cdf(f, lower, upper)
   cdf(min(a, b)) / cdf(b)
 }
 
-# 10. Mode Finder on [lower, upper] 
+# 11. Mode Finder on [lower, upper] 
 my_continuous_mode <- function(f, lower, upper) {
   optimize(f, interval = c(lower, upper), maximum = TRUE)$maximum
 }
 
-# 11. Solve for unknown limit 'c' given P(a <= X <= c) = target_prob 
+# 12. Solve for unknown limit 'c' given P(a <= X <= c) = target_prob 
 my_solve_upper_limit <- function(f, lower, upper, a, target_prob) {
   cdf <- create_continuous_cdf(f, lower, upper)
   obj <- function(c_val) (cdf(c_val) - cdf(a)) - target_prob
   uniroot(obj, interval = c(a, upper))$root
 }
 
-# 12. Solve for single normalization constant k: f(x) = k * g(x)
+# 13. Solve for single normalization constant k: f(x) = k * g(x)
 my_solve_single_constant <- function(g, lower, upper) {
   1 / integrate(g, lower = lower, upper = upper, subdivisions = 1000)$value
 }
 
-# 13. Solve for two constants (k1, k2): f(x) = k1*g1(x) + k2*g2(x) 
+# 14. Solve for two constants (k1, k2): f(x) = k1*g1(x) + k2*g2(x) 
 # Solves: Integral(f) = 1  AND  P(A) / P(B) = cond_prob
 my_solve_pdf_constants <- function(g1, g2, lower, upper, 
                                    event_num_bounds, event_den_bounds, cond_prob) {
@@ -1126,7 +1132,7 @@ my_solve_pdf_constants <- function(g1, g2, lower, upper,
 # PART C: NAMED DISTRIBUTIONS (Binomial, Poisson, Normal)
 # ------------------------------------------------------------------------------
 
-# 14. Binomial Distribution Helper 
+# 15. Binomial Distribution Helper 
 # type: "exact" P(X = k), "at_most" P(X <= k), "at_least" P(X >= k)
 my_binomial_prob <- function(k, n, p, type = "exact") {
   if (type == "exact") dbinom(k, size = n, prob = p)
@@ -1134,7 +1140,7 @@ my_binomial_prob <- function(k, n, p, type = "exact") {
   else if (type == "at_least") pbinom(k - 1, size = n, prob = p, lower.tail = FALSE)
 }
 
-# 15. Poisson Distribution Helper
+# 16. Poisson Distribution Helper
 # type: "exact" P(X = k), "at_most" P(X <= k), "at_least" P(X >= k)
 my_poisson_prob <- function(k, lambda, type = "exact") {
   if (type == "exact") dpois(k, lambda)
@@ -1142,7 +1148,7 @@ my_poisson_prob <- function(k, lambda, type = "exact") {
   else if (type == "at_least") ppois(k - 1, lambda, lower.tail = FALSE)
 }
 
-# 16. Normal Distribution Helper: Cutoffs, Intervals & Conditional Prob
+# 17. Normal Distribution Helper: Cutoffs, Intervals & Conditional Prob
 my_normal_analysis <- function(mu, sigma) {
   list(
     # Cutoffs removing bottom_p and top_p (Ex. 8a)
@@ -1166,14 +1172,14 @@ my_normal_analysis <- function(mu, sigma) {
 # ADDITIONS
 # ------------------------------------------------------------------------------
 
-# 17. Discrete Uniform Distribution U(a, b)
+# 18. Discrete Uniform Distribution U(a, b)
 my_discrete_uniform <- function(values) {
   k <- length(values)
   probs <- rep(1 / k, k)
   my_discrete_summary(x = values, probs = probs)
 }
 
-# 18. Geometric Distribution (Trial k >= 1 of first success)
+# 19. Geometric Distribution (Trial k >= 1 of first success)
 # P(X = k) = (1 - p)^(k - 1) * p
 my_geometric_prob <- function(k, p, type = "exact") {
   q <- 1 - p
@@ -1193,7 +1199,7 @@ my_geometric_prob <- function(k, p, type = "exact") {
   )
 }
 
-# 19. Binomial with Automatic Poisson / Normal Approximation
+# 20. Binomial with Automatic Poisson / Normal Approximation
 my_binomial_approx <- function(k, n, p, type = "exact") {
   q <- 1 - p
   
@@ -1221,7 +1227,7 @@ my_binomial_approx <- function(k, n, p, type = "exact") {
   list(method_used = method, probability = prob)
 }
 
-# 20. Hypergeometric / Combinatorial Probability (Lottery Ex)
+# 21. Hypergeometric / Combinatorial Probability (Lottery Ex)
 # N: total pool (e.g., 49), M: winning numbers drawn (e.g., 6), n: numbers picked (6), k: matches
 my_hypergeom_prob <- function(k, N, M, n) {
   dhyper(x = k, m = M, n = N - M, k = n)
