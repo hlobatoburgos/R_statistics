@@ -1156,6 +1156,70 @@ my_normal_analysis <- function(mu, sigma) {
     }
   )
 }
+# ------------------------------------------------------------------------------
+# ADDITIONS
+# ------------------------------------------------------------------------------
+
+# 17. Discrete Uniform Distribution U(a, b) (Slides 14-15)
+my_discrete_uniform <- function(values) {
+  k <- length(values)
+  probs <- rep(1 / k, k)
+  my_discrete_summary(x = values, probs = probs)
+}
+
+# 18. Geometric Distribution (Trial k >= 1 of first success, Slides 21-22)
+# Matches textbook definition: P(X = k) = (1 - p)^(k - 1) * p
+my_geometric_prob <- function(k, p, type = "exact") {
+  q <- 1 - p
+  res <- if (type == "exact") {
+    dgeom(k - 1, prob = p)
+  } else if (type == "at_most") {
+    pgeom(k - 1, prob = p)
+  } else if (type == "at_least") {
+    pgeom(k - 2, prob = p, lower.tail = FALSE)
+  }
+  
+  list(
+    probability = res,
+    mean = 1 / p,
+    variance = q / (p^2),
+    sd = sqrt(q) / p
+  )
+}
+
+# 19. Binomial with Automatic Poisson / Normal Approximation (Slides 26-27)
+my_binomial_approx <- function(k, n, p, type = "exact") {
+  q <- 1 - p
+  
+  if (n > 30 && (n * p) < 5) {
+    method <- paste0("Poisson approximation P(lambda = ", n * p, ")")
+    prob <- my_poisson_prob(k, lambda = n * p, type = type)
+  } else if (n > 30 && (n * q) < 5) {
+    method <- paste0("Poisson approximation on failures P(lambda = ", n * q, ")")
+    # Convert successes k to failures (n - k)
+    if (type == "exact") prob <- my_poisson_prob(n - k, lambda = n * q, type = "exact")
+    else if (type == "at_most") prob <- my_poisson_prob(n - k, lambda = n * q, type = "at_least")
+    else if (type == "at_least") prob <- my_poisson_prob(n - k, lambda = n * q, type = "at_most")
+  } else if (n > 30 && (n * p) >= 5 && (n * q) >= 5) {
+    mu <- n * p
+    sigma <- sqrt(n * p * q)
+    method <- paste0("Normal approximation N(", round(mu, 2), ", ", round(sigma, 2), ")")
+    if (type == "exact") prob <- dnorm(k, mean = mu, sd = sigma)
+    else if (type == "at_most") prob <- pnorm(k, mean = mu, sd = sigma)
+    else if (type == "at_least") prob <- pnorm(k, mean = mu, sd = sigma, lower.tail = FALSE)
+  } else {
+    method <- "Exact Binomial B(n, p)"
+    prob <- my_binomial_prob(k, n, p, type = type)
+  }
+  
+  list(method_used = method, probability = prob)
+}
+
+# 20. Hypergeometric / Combinatorial Probability (Lottery Ex., Slides 28-31)
+# N: total pool (e.g., 49), M: winning numbers drawn (e.g., 6), n: numbers picked (6), k: matches
+my_hypergeom_prob <- function(k, N, M, n) {
+  dhyper(x = k, m = M, n = N - M, k = n)
+}
 # ==============================================================================
 # CHAPTER 6: STATISTICAL INFERENCE & HYPOTHESIS TESTING
 # ==============================================================================
