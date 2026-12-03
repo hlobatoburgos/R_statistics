@@ -999,13 +999,19 @@ my_discrete_interval_prob <- function(x_jumps, probs, a, b,
 # PART B: CONTINUOUS RANDOM VARIABLES 
 # ------------------------------------------------------------------------------
 
-# 1. Density function plotter
-plot_pdf <- function(f, lower, upper, main = "Density Function f(x)") {
+# 1.a Density function plotter
+plot_densf <- function(f, lower, upper, main = "Density Function f(x)") {
   curve(Vectorize(f)(x), from = lower - 0.5, to = upper + 0.5, 
         col = "blue", lwd = 2, ylab = "f(x)", xlab = "x", main = main)
   abline(h = 0, v = 0, lty = 2, col = "gray")
 }
-
+  #1.b Cumulative distribution plotter: toggle is_cdf FALSE if we pass density ; TRUE if we pass cdf
+my_plot_cdf <- function(f, lower, upper, main = "Distribution Function F(x)", is_cdf = FALSE) {
+  cdf_fn <- if (is_cdf) f else create_continuous_cdf(f, lower, upper)
+  curve(cdf_fn(x), from = lower - 0.5, to = upper + 0.5,
+        col = "darkgreen", lwd = 2, ylab = "F(x)", xlab = "x", main = main)
+  abline(h = c(0, 1), v = 0, lty = 2, col = "gray")
+}
 # 2. CDF builder 
 create_continuous_cdf <- function(f, lower, upper) {
   function(x) {
