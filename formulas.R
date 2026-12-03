@@ -998,9 +998,11 @@ my_discrete_interval_prob <- function(x_jumps, probs, a, b,
 # ------------------------------------------------------------------------------
 # PART B: CONTINUOUS RANDOM VARIABLES 
 # ------------------------------------------------------------------------------
-
+# TO CREATE CDF FROM PDF USE create_continous_cdf()
+# TO CREATE PDF USE function(x){ifelse()}
+    
 # 1.a Density function plotter
-plot_densf <- function(f, lower, upper, main = "Density Function f(x)") {
+my_plot_pdf <- function(f, lower, upper, main = "Density Function f(x)") {
   curve(Vectorize(f)(x), from = lower - 0.5, to = upper + 0.5, 
         col = "blue", lwd = 2, ylab = "f(x)", xlab = "x", main = main)
   abline(h = 0, v = 0, lty = 2, col = "gray")
@@ -1043,7 +1045,7 @@ cdf_to_pdf <- function(F_expr, lower, upper) {
     ifelse(x >= lower & x <= upper, eval(d_expr, envir = list(x = x)), 0)
   }
 }
-# 5. Variance and Standard Deviation
+# 5. Variance and Standard Deviation f->density
 my_continuous_variance <- function(f, lower, upper) {
   e_x <- my_continuous_expected_value(f, lower, upper)
   g_sq <- function(x) (x^2) * f(x)
@@ -1074,7 +1076,7 @@ my_continuous_prob_interval <- function(f, lower, upper, a, b) {
   cdf(b) - cdf(a)
 }
 
-# 9. Tail probability P(X <= x) or P(X >= x)
+# 9. Tail probability P(X <= x) or P(X >= x) 
 my_continuous_prob_tail <- function(f, lower, upper, val, lower_tail = TRUE) {
   cdf <- create_continuous_cdf(f, lower, upper)
   if (lower_tail) {
