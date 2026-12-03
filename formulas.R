@@ -1025,14 +1025,6 @@ create_continuous_cdf <- function(f, lower, upper) {
   }
 }
 
-# 2b. CDF plotter for sketching F(x) 
-plot_cdf <- function(f, lower, upper, main = "Distribution Function F(x)") {
-  cdf_fn <- create_continuous_cdf(f, lower, upper)
-  curve(cdf_fn(x), from = lower - 0.5, to = upper + 0.5,
-        col = "darkgreen", lwd = 2, ylab = "F(x)", xlab = "x", main = main)
-  abline(h = c(0, 1), v = 0, lty = 2, col = "gray")
-}
-
 # 3. Expected Value E(X)
 my_continuous_expected_value <- function(f, lower, upper) {
   g <- function(x) x * f(x)
