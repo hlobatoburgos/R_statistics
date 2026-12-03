@@ -956,9 +956,48 @@ my_simple_index <- function(x_t, x_0) {
 my_deflation <- function(nominal, cpi_decimal) {
   nominal / cpi_decimal
 }
+## ==============================================================================
+# CHAPTER 5: RANDOM VARIABLES & PROBABILITY DISTRIBUTIONS (UNIVERSAL)
 # ==============================================================================
-# CHAPTER 5: CONTINUOUS RANDOM VARIABLES
-# ==============================================================================
+# ------------------------------------------------------------------------------
+# PART A: DISCRETE RANDOM VARIABLES 
+# ------------------------------------------------------------------------------
+
+# 1. Discrete Random Variable Summary: PMF, CDF, E(X), Var(X), SD
+my_discrete_summary <- function(x, probs) {
+  e_x <- sum(x * probs)
+  e_x2 <- sum((x^2) * probs)
+  var_x <- e_x2 - (e_x^2)
+  cdf <- cumsum(probs)
+  
+  list(
+    table = data.frame(x = x, P_X = probs, F_X = cdf),
+    expected_value = e_x,
+    variance = var_x,
+    sd = sqrt(var_x)
+  )
+}
+
+# 2. Extract PMF (jump sizes) and E(X) from a Discrete Step-Function CDF (Ex. 2)
+# x_jumps: points where F(x) jumps; cdf_vals: value of F(x) AT each jump point
+my_discrete_from_cdf <- function(x_jumps, cdf_vals) {
+  probs <- c(cdf_vals[1], diff(cdf_vals))
+  my_discrete_summary(x_jumps, probs)
+}
+
+# 3. Discrete Interval Probabilities handling open vs. closed endpoints (Ex. 2)
+# lower_inc / upper_inc: TRUE for '[' or ']', FALSE for '(' or ')'
+my_discrete_interval_prob <- function(x_jumps, probs, a, b, 
+                                      lower_inc = TRUE, upper_inc = TRUE) {
+  cond_low <- if (lower_inc) (x_jumps >= a) else (x_jumps > a)
+  cond_high <- if (upper_inc) (x_jumps <= b) else (x_jumps < b)
+  sum(probs[cond_low & cond_high])
+}
+
+
+# ------------------------------------------------------------------------------
+# PART B: CONTINUOUS RANDOM VARIABLES 
+# ------------------------------------------------------------------------------
 
 # 1. Density function plotter
 plot_pdf <- function(f, lower, upper, main = "Density Function f(x)") {
@@ -967,28 +1006,36 @@ plot_pdf <- function(f, lower, upper, main = "Density Function f(x)") {
   abline(h = 0, v = 0, lty = 2, col = "gray")
 }
 
-# 2. CDF builder
+# 2. CDF builder (Updated with subdivisions = 1000 for piecewise PDFs like Ex. 5)
 create_continuous_cdf <- function(f, lower, upper) {
   function(x) {
     sapply(x, function(val) {
       if (val < lower) return(0)
       if (val > upper) return(1)
-      integrate(f, lower = lower, upper = val)$value
+      integrate(f, lower = lower, upper = val, subdivisions = 1000)$value
     })
   }
+}
+
+# 2b. CDF plotter for sketching F(x) (Ex. 3a & 6b)
+plot_cdf <- function(f, lower, upper, main = "Distribution Function F(x)") {
+  cdf_fn <- create_continuous_cdf(f, lower, upper)
+  curve(cdf_fn(x), from = lower - 0.5, to = upper + 0.5,
+        col = "darkgreen", lwd = 2, ylab = "F(x)", xlab = "x", main = main)
+  abline(h = c(0, 1), v = 0, lty = 2, col = "gray")
 }
 
 # 3. Expected Value E(X)
 my_continuous_expected_value <- function(f, lower, upper) {
   g <- function(x) x * f(x)
-  integrate(g, lower = lower, upper = upper)$value
+  integrate(g, lower = lower, upper = upper, subdivisions = 1000)$value
 }
 
 # 4. Variance and Standard Deviation
 my_continuous_variance <- function(f, lower, upper) {
   e_x <- my_continuous_expected_value(f, lower, upper)
   g_sq <- function(x) (x^2) * f(x)
-  e_x2 <- integrate(g_sq, lower = lower, upper = upper)$value
+  e_x2 <- integrate(g_sq, lower = lower, upper = upper, subdivisions = 1000)$value
   var_x <- e_x2 - (e_x^2)
   sd_x <- sqrt(var_x)
   
@@ -1008,6 +1055,7 @@ my_continuous_iqr <- function(f, lower, upper) {
   q3 <- my_continuous_quantile(f, lower, upper, 0.75)
   list(Q1 = q1, Q3 = q3, IQR = q3 - q1)
 }
+
 # 7. Probability in interval P(a <= X <= b)
 my_continuous_prob_interval <- function(f, lower, upper, a, b) {
   cdf <- create_continuous_cdf(f, lower, upper)
@@ -1027,8 +1075,86 @@ my_continuous_prob_tail <- function(f, lower, upper, val, lower_tail = TRUE) {
 # 9. Conditional probability P(X <= a | X <= b)
 my_continuous_cond_prob <- function(f, lower, upper, a, b) {
   cdf <- create_continuous_cdf(f, lower, upper)
-  # P(X <= min(a, b)) / P(X <= b)
   cdf(min(a, b)) / cdf(b)
+}
+
+# 10. Mode Finder on [lower, upper] (Ex. 6d)
+my_continuous_mode <- function(f, lower, upper) {
+  optimize(f, interval = c(lower, upper), maximum = TRUE)$maximum
+}
+
+# 11. Solve for unknown limit 'c' given P(a <= X <= c) = target_prob (Ex. 5b)
+my_solve_upper_limit <- function(f, lower, upper, a, target_prob) {
+  cdf <- create_continuous_cdf(f, lower, upper)
+  obj <- function(c_val) (cdf(c_val) - cdf(a)) - target_prob
+  uniroot(obj, interval = c(a, upper))$root
+}
+
+# 12. Solve for single normalization constant k: f(x) = k * g(x)
+my_solve_single_constant <- function(g, lower, upper) {
+  1 / integrate(g, lower = lower, upper = upper, subdivisions = 1000)$value
+}
+
+# 13. Solve for two constants (k1, k2): f(x) = k1*g1(x) + k2*g2(x) (Ex. 4)
+# Solves: Integral(f) = 1  AND  P(A) / P(B) = cond_prob
+my_solve_pdf_constants <- function(g1, g2, lower, upper, 
+                                   event_num_bounds, event_den_bounds, cond_prob) {
+  I1_full <- integrate(g1, lower, upper)$value
+  I2_full <- integrate(g2, lower, upper)$value
+  
+  I1_num <- integrate(g1, event_num_bounds[1], event_num_bounds[2])$value
+  I2_num <- integrate(g2, event_num_bounds[1], event_num_bounds[2])$value
+  
+  I1_den <- integrate(g1, event_den_bounds[1], event_den_bounds[2])$value
+  I2_den <- integrate(g2, event_den_bounds[1], event_den_bounds[2])$value
+  
+  A_mat <- matrix(c(
+    I1_full, I1_num - cond_prob * I1_den,
+    I2_full, I2_num - cond_prob * I2_den
+  ), nrow = 2)
+  
+  sol <- solve(A_mat, c(1, 0))
+  c(k1 = sol[1], k2 = sol[2])
+}
+# ------------------------------------------------------------------------------
+# PART C: NAMED DISTRIBUTIONS (Binomial, Poisson, Normal)
+# ------------------------------------------------------------------------------
+
+# 14. Binomial Distribution Helper (Ex. 1 & standard discrete problems)
+# type: "exact" P(X = k), "at_most" P(X <= k), "at_least" P(X >= k)
+my_binomial_prob <- function(k, n, p, type = "exact") {
+  if (type == "exact") dbinom(k, size = n, prob = p)
+  else if (type == "at_most") pbinom(k, size = n, prob = p)
+  else if (type == "at_least") pbinom(k - 1, size = n, prob = p, lower.tail = FALSE)
+}
+
+# 15. Poisson Distribution Helper (Ex. 7)
+# type: "exact" P(X = k), "at_most" P(X <= k), "at_least" P(X >= k)
+my_poisson_prob <- function(k, lambda, type = "exact") {
+  if (type == "exact") dpois(k, lambda)
+  else if (type == "at_most") ppois(k, lambda)
+  else if (type == "at_least") ppois(k - 1, lambda, lower.tail = FALSE)
+}
+
+# 16. Normal Distribution Helper: Cutoffs, Intervals & Conditional Prob (Ex. 8)
+my_normal_analysis <- function(mu, sigma) {
+  list(
+    # Cutoffs removing bottom_p and top_p (Ex. 8a)
+    cutoffs = function(bottom_p, top_p) {
+      c(lower = qnorm(bottom_p, mean = mu, sd = sigma),
+        upper = qnorm(1 - top_p, mean = mu, sd = sigma))
+    },
+    # Probability P(a <= X <= b)
+    prob_between = function(a, b) {
+      pnorm(b, mean = mu, sd = sigma) - pnorm(a, mean = mu, sd = sigma)
+    },
+    # Conditional probability P(X > x | a <= X <= b) (Ex. 8b)
+    cond_prob_gt_in_interval = function(x, a, b) {
+      num <- pnorm(b, mean = mu, sd = sigma) - pnorm(x, mean = mu, sd = sigma)
+      den <- pnorm(b, mean = mu, sd = sigma) - pnorm(a, mean = mu, sd = sigma)
+      num / den
+    }
+  )
 }
 # ==============================================================================
 # CHAPTER 6: STATISTICAL INFERENCE & HYPOTHESIS TESTING
