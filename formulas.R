@@ -1495,7 +1495,13 @@ my_ci_diff_proportions <- function(p1_hat, p2_hat, n1, n2, conf_level = 0.95) {
   margin <- z * se
   c(lower = diff - margin, upper = diff + margin)
 }
-
+# 3G. CI for Population Parameter lambda of a Poisson Distribution P(lambda)
+my_ci_poisson <- function(lambda_hat, n, conf_level = 0.95) {
+  alpha <- 1 - conf_level
+  z <- qnorm(1 - alpha / 2)
+  margin <- z * sqrt(lambda_hat / n)
+  c(lower = lambda_hat - margin, upper = lambda_hat + margin)
+}
 # 4. PARAMETRIC HYPOTHESIS TESTS
 
 # Helper to format hypothesis decision
