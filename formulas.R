@@ -956,6 +956,125 @@ my_simple_index <- function(x_t, x_0) {
 my_deflation <- function(nominal, cpi_decimal) {
   nominal / cpi_decimal
 }
+# ==============================================================================
+# CHAPTER 4: PROBABILITY THEORY R HELPER
+# ==============================================================================
+
+# 1. Laplace Rule & Combinatorics (Sample Spaces & Urn/Selection Problems)
+# ------------------------------------------------------------------------------
+my_laplace <- function(fav, total) {
+  fav / total
+}
+
+# Hypergeometric / Urn selection without replacement (e.g., Defective components slide)
+# N = total items, K = target/defective items, n = drawn items, k = desired target count
+my_urn_prob <- function(N, K, n, k) {
+  choose(K, k) * choose(N - K, n - k) / choose(N, n)
+}
+
+# Set-based Laplace when sample space E is explicitly defined as a vector/list
+my_set_prob <- function(A, E) {
+  length(intersect(A, E)) / length(E)
+}
+
+
+# 2. Axioms of Probability, Unions, Intersections & De Morgan's Laws
+# ------------------------------------------------------------------------------
+my_prob_rules <- function(pA, pB, pA_inter_B = NULL, pA_union_B = NULL, independent = FALSE) {
+  if (independent) {
+    pA_inter_B <- pA * pB
+  }
+  if (!is.null(pA_inter_B) && is.null(pA_union_B)) {
+    pA_union_B <- pA + pB - pA_inter_B
+  } else if (!is.null(pA_union_B) && is.null(pA_inter_B)) {
+    pA_inter_B <- pA + pB - pA_union_B
+  }
+  
+  list(
+    P_A           = pA,
+    P_B           = pB,
+    P_not_A       = 1 - pA,                       # Complement
+    P_not_B       = 1 - pB,
+    P_A_inter_B   = pA_inter_B,                   # P(A ∩ B)
+    P_A_union_B   = pA_union_B,                   # P(A ∪ B) = P(A) + P(B) - P(A ∩ B)
+    P_A_only      = pA - pA_inter_B,              # P(A \ B) = P(A ∩ B')
+    P_B_only      = pB - pA_inter_B,              # P(B \ A) = P(B ∩ A')
+    P_neither     = 1 - pA_union_B,               # De Morgan 1: P(A' ∩ B') = 1 - P(A ∪ B)
+    P_not_both    = 1 - pA_inter_B,               # De Morgan 2: P(A' ∪ B') = 1 - P(A ∩ B)
+    P_A_given_B   = pA_inter_B / pB,              # P(A | B)
+    P_B_given_A   = pA_inter_B / pA,              # P(B | A)
+    independent   = isTRUE(all.equal(pA_inter_B, pA * pB)),
+    incompatible  = isTRUE(all.equal(pA_inter_B, 0))
+  )
+}
+
+
+# 3. Contingency Table Analyzer (2x2 or RxC Tables)
+# ------------------------------------------------------------------------------
+my_contingency_prob <- function(mat) {
+  total <- sum(mat)
+  joint <- mat / total
+  list(
+    joint_prob       = joint,
+    row_marginals    = rowSums(joint),
+    col_marginals    = colSums(joint),
+    cond_row_given_col = sweep(mat, 2, colSums(mat), "/"), # P(Row | Col)
+    cond_col_given_row = sweep(mat, 1, rowSums(mat), "/")  # P(Col | Row)
+  )
+}
+
+
+# 4. Theorem of Total Probability & Bayes' Theorem (Complete System A1, ..., An)
+# ------------------------------------------------------------------------------
+# priors: vector P(A_i) summing to 1
+# likelihoods: vector P(B | A_i)
+my_bayes <- function(priors, likelihoods, names = NULL) {
+  if (!isTRUE(all.equal(sum(priors), 1))) {
+    warning("Priors do not sum to 1!")
+  }
+  if (is.null(names)) {
+    names <- paste0("A", seq_along(priors))
+  }
+  
+  joint_probs <- priors * likelihoods     # P(A_i ∩ B) = P(A_i) * P(B | A_i)
+  p_B <- sum(joint_probs)                 # Total Probability: P(B) = Σ P(A_i)P(B|A_i)
+  posteriors <- joint_probs / p_B         # Bayes: P(A_i | B) = P(A_i ∩ B) / P(B)
+  
+  names(joint_probs) <- names
+  names(posteriors)  <- names
+  
+  list(
+    P_B        = p_B,
+    P_not_B    = 1 - p_B,
+    joint      = joint_probs,
+    posteriors = posteriors
+  )
+}
+
+
+# 5. Diagnostic Tests Helper (Prevalence, Sensitivity, Specificity -> PPV & NPV)
+# ------------------------------------------------------------------------------
+# prevalence: P(E), sensitivity: P(+ | E), specificity: P(- | E')
+my_diagnostic_test <- function(prevalence, sensitivity, specificity) {
+  p_E      <- prevalence
+  p_not_E  <- 1 - prevalence
+  p_pos_E  <- sensitivity
+  p_neg_E  <- 1 - sensitivity
+  p_neg_nE <- specificity
+  p_pos_nE <- 1 - specificity  # False positive rate P(+ | E')
+  
+  p_pos <- p_E * p_pos_E + p_not_E * p_pos_nE
+  p_neg <- p_E * p_neg_E + p_not_E * p_neg_nE
+  
+  list(
+    P_pos       = p_pos,                        # Total prob of testing +
+    P_neg       = p_neg,                        # Total prob of testing -
+    PPV         = (p_E * p_pos_E) / p_pos,      # P(E | +)  Positive Predictive Value
+    NPV         = (p_not_E * p_neg_nE) / p_neg, # P(E' | -) Negative Predictive Value
+    false_pos_E = (p_not_E * p_pos_nE) / p_pos, # P(E' | +)
+    false_neg_E = (p_E * p_neg_E) / p_neg       # P(E | -)
+  )
+}
 ## ==============================================================================
 # CHAPTER 5: RANDOM VARIABLES & PROBABILITY DISTRIBUTIONS (UNIVERSAL)
 # ==============================================================================
