@@ -976,7 +976,14 @@ my_urn_prob <- function(N, K, n, k) {
 my_set_prob <- function(A, E) {
   length(intersect(A, E)) / length(E)
 }
-
+# Independent Repeated Trials (At Least One Success & Minimum Rolls/Trials n) p: prob at first time
+my_min_trials <- function(p, target_prob = 0.5) {
+  n <- ceiling(log(1 - target_prob) / log(1 - p))
+  if (isTRUE(all.equal(1 - (1 - p)^n, target_prob))) {
+    n <- n + 1
+  }
+  return(n)
+}
 
 # 2. Axioms of Probability, Unions, Intersections & De Morgan's Laws
 # ------------------------------------------------------------------------------
