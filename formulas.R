@@ -984,6 +984,10 @@ my_min_trials <- function(p, target_prob = 0.5) {
   }
   return(n)
 }
+# p: probability, n: number of times done, k: amount needed
+my_at_least_k <- function(p, n, k = 1) {
+  pbinom(k - 1, size = n, prob = p, lower.tail = FALSE)
+}
 
 # 2. Axioms of Probability, Unions, Intersections & De Morgan's Laws
 # ------------------------------------------------------------------------------
