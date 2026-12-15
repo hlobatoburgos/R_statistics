@@ -1178,7 +1178,7 @@ my_continuous_variance <- function(f, lower, upper) {
   list(variance = var_x, sd = sd_x)
 }
 
-# 6. Quantile Finder (Median & Quartiles)
+# 6. Quantile Finder (Median & Quartiles)   |||||| MEDIAN |||||| -> SET P TO 0.5 
 my_continuous_quantile <- function(f, lower, upper, p) {
   cdf <- create_continuous_cdf(f, lower, upper)
   obj <- function(x) cdf(x) - p
